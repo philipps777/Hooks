@@ -23,12 +23,45 @@ import { I18nProvider, useI18n } from './i18n'
 
 type Tab = 'hooks' | 'patterns' | 'widgets'
 
+function GuideDisclosure({ title }: { title: string }) {
+  const [open, setOpen] = useState(false)
+  const { language, t, guide } = useI18n()
+  const content = guide(title)
+  if (!content) return null
+  const localized = (field: 'purpose' | 'effect' | 'usage') => content[field][language]
+  return (
+    <section className={`guide-disclosure ${open ? 'open' : ''}`}>
+      <button
+        type="button"
+        className="guide-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen(value => !value)}
+      >
+        <span className="guide-check" aria-hidden="true">{open ? '✓' : '+'}</span>
+        {open ? t('hideExplanation') : t('showExplanation')}
+      </button>
+      {open && (
+        <div className="guide-panel">
+          <h4>{t('explanation')}</h4>
+          <dl>
+            <dt>{t('purpose')}</dt><dd>{localized('purpose')}</dd>
+            <dt>{t('effect')}</dt><dd>{localized('effect')}</dd>
+            <dt>{t('usage')}</dt><dd>{localized('usage')}</dd>
+          </dl>
+          <h4>{t('codeExample')}</h4>
+          <pre><code>{content.code}</code></pre>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function RenderFlash({ title, children, eyebrow }: { title: string; children: ReactNode; eyebrow?: string }) {
   const { t } = useI18n()
   const renders = useRef(0)
   renders.current += 1
   return (
-    <article className="demo-card render-card" key={renders.current}>
+    <article className="demo-card render-card">
       <div className="card-head">
         <div>
           {eyebrow && <span className="eyebrow">{eyebrow}</span>}
@@ -37,6 +70,7 @@ function RenderFlash({ title, children, eyebrow }: { title: string; children: Re
         <span className="render-count">{renders.current} {t('renders')}</span>
       </div>
       {children}
+      <GuideDisclosure title={title} />
     </article>
   )
 }
@@ -332,7 +366,14 @@ function DeckView() {
     if (a.suit === '★' || b.suit === '★') return a.suit === '★' ? 1 : -1
     return ai - bi || ranks.indexOf(a.rank) - ranks.indexOf(b.rank)
   }))
-  return <section className="deck-section"><div className="deck-controls"><button onClick={shuffle}>{t('shuffle')}</button><button onClick={sortDeck}>{t('sort')}</button><label>{t('trump')} <select value={trump} onChange={e => setTrump(e.target.value)}>{suits.map(s => <option key={s}>{s}</option>)}</select></label></div><p>{t('trump')}: {trump} · 54 {t('cards')}</p><div className="cards">{deck.map((card, i) => <button key={card.id} className={`playing-card ${card.suit === '♥' || card.suit === '♦' ? 'red' : ''} ${card.suit === trump ? 'trump' : ''}`} style={{ animationDelay: `${i * 8}ms` }}><small>{card.rank}</small><strong>{card.suit}</strong></button>)}</div></section>
+  return (
+    <section className="deck-section">
+      <GuideDisclosure title="Card deck (54 cards)" />
+      <div className="deck-controls"><button onClick={shuffle}>{t('shuffle')}</button><button onClick={sortDeck}>{t('sort')}</button><label>{t('trump')} <select value={trump} onChange={e => setTrump(e.target.value)}>{suits.map(s => <option key={s}>{s}</option>)}</select></label></div>
+      <p>{t('trump')}: {trump} · 54 {t('cards')}</p>
+      <div className="cards">{deck.map((card, i) => <button key={card.id} className={`playing-card ${card.suit === '♥' || card.suit === '♦' ? 'red' : ''} ${card.suit === trump ? 'trump' : ''}`} style={{ animationDelay: `${i * 8}ms` }}><small>{card.rank}</small><strong>{card.suit}</strong></button>)}</div>
+    </section>
+  )
 }
 
 function WidgetsView() {
@@ -351,6 +392,7 @@ function WidgetsView() {
   const toast = () => setToasts(v => [...v, `${t('notification')} ${v.length + 1}`])
   return (
     <div>
+      <GuideDisclosure title="Modals and toasts" />
       <div className="widget-actions"><button onClick={() => setModal(true)}>{t('openModal')}</button><button onClick={toast}>{t('pushToast')}</button></div>
       {modal && <div className="portal-backdrop"><div className="modal"><h3>{t('widgetModal')}</h3><p>{t('modalText')}</p><button onClick={() => setModal(false)}>{t('close')}</button></div></div>}
       <div className="toasts">{toasts.map((text, i) => <button key={text} onClick={() => setToasts(v => v.filter((_, index) => index !== i))}>{text} ×</button>)}</div>
